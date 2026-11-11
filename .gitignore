@@ -56,3 +56,6 @@ Thumbs.db
 
 # Python's bytecode caches (scripts/*.py)
 __pycache__/
+
+# The Windows installer compiled by hand (docs/INSTALLER.md)
+/installer/output/
