@@ -2075,7 +2075,7 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
                 }
             });
             // Advanced › Clear Group Cache (menu_viewer.xml)
-            if menu::item(ui, p, "users-group", aurora_i18n::tr!("b9-clear-group-cache")) {
+            if menu::command(ui, p, "b9-clear-group-cache").item("users-group", aurora_i18n::tr!("b9-clear-group-cache")) {
                 *action = BarAction::ClearGroupCache;
             }
             // Advanced › Release Keys (Tools.ReleaseKeys), greyed while no
