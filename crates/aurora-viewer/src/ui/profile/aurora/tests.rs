@@ -992,7 +992,9 @@ fn the_profile_menus_never_invite_ourselves() {
                 let resp = ui.add(egui::Button::new("…"));
                 let (mut want_names, mut wanted_pics, mut wanted_images) = (HashSet::new(), HashSet::new(), HashSet::new());
                 let mut pick_picture = None;
+                let worn = crate::ui::profile::worn::Feed::default();
                 let mut env = Env {
+                    worn: &worn,
                     p: &p,
                     emoji: &mut emoji,
                     pics: &pics,

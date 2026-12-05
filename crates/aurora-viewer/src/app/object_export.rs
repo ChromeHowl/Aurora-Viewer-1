@@ -637,7 +637,6 @@ impl App {
         let cx = Context::new(
             self.world.agent_id,
             ExportGrid::SecondLife,
-            self.world.prim_limits().max,
             &self.world.inventory,
             &assets,
         );

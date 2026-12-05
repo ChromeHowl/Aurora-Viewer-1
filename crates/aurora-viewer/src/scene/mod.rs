@@ -3190,10 +3190,7 @@ impl Scene {
         let left_out = |idx: usize, hud: bool| {
             // the AO preview's skeleton (world/ao_preview.rs): posed for the
             // preview's stage, drawn nowhere
-            if (!hud && types.hides_object(world, idx))
-                || world.shadow_hides_index(idx)
-                || (preview && world.on_ao_preview(idx))
-            {
+            if (!hud && types.hides_object(world, idx)) || world.shadow_hides_index(idx) || (preview && world.on_ao_preview(idx)) {
                 return (true, false);
             }
             match isolate::object_view(world, idx) {

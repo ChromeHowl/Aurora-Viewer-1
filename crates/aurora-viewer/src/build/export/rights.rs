@@ -578,20 +578,17 @@ mod tests {
             let mut no_modify = facts(ME, ME, Shape::Prim);
             no_modify.owner_mask = FULL & !MODIFY;
             assert!(!backup(grid, no_modify), "no modify");
-            // neither the Export bit nor a megaprim opens a backup
+            // the Export bit does not open a backup
             let mut export_bit = facts(OTHER, OTHER, Shape::Prim);
             export_bit.owner_mask = FULL | EXPORT;
             export_bit.everyone_mask = EXPORT;
             assert!(!backup(grid, export_bit));
-            let mut mega = facts(MEGAPRIM_CREATOR, OTHER, Shape::Prim);
-            mega.scale = Vec3::splat(1000.0);
-            assert!(!backup(grid, mega));
             assert!(
                 !backup(grid, facts(ME, ME, Shape::Mesh { creator: Some(ME) })),
                 "a mesh is never in a backup"
             );
         }
-        let nobody = Context::new(Uuid::nil(), SL, 64.0, &inv, &HashSet::new());
+        let nobody = Context::new(Uuid::nil(), SL, &inv, &HashSet::new());
         assert!(!backup_prim(&nobody, &facts(Uuid::nil(), Uuid::nil(), Shape::Prim)));
     }
 

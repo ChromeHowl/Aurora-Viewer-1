@@ -34,7 +34,6 @@ pub struct PrimInput {
     /// Relative to the parent for a child, as the simulator sends them.
     pub position: Vec3,
     pub rotation: Quat,
-    pub scale: Vec3,
     pub volume: VolumeParams,
     /// How many faces' texture entries are written.
     pub faces: usize,
@@ -69,7 +68,6 @@ impl PrimInput {
             owner_mask: props.owner_mask,
             everyone_mask: props.everyone_mask,
             group_owned: !props.owner_id.is_nil() && props.owner_id == props.group_id,
-            scale: self.scale,
             shape,
         })
     }
@@ -124,7 +122,6 @@ pub fn inputs(world: &World, keys: &[ObjKey], props: &dyn Fn(Uuid) -> Option<Obj
                 },
                 position: o.position,
                 rotation: o.rotation,
-                scale: o.scale,
                 volume: o.volume,
                 faces,
                 te: o.te.as_deref().cloned().unwrap_or_default(),
@@ -321,7 +318,7 @@ mod tests {
     fn plan_of(inv: &Inventory, prims: Vec<PrimInput>, comments: &HashMap<Uuid, Option<Uuid>>) -> Plan {
         let assets: HashSet<Uuid> = inv.items.values().map(|i| i.asset_id).collect();
         // whatever the grid the session is on, a backup follows the creator rule
-        let cx = Context::new(ME, ExportGrid::OpenSim { export_supported: true }, 64.0, inv, &assets);
+        let cx = Context::new(ME, ExportGrid::OpenSim { export_supported: true }, inv, &assets);
         plan(&cx, prims, comments)
     }
 
@@ -349,7 +346,6 @@ mod tests {
             attachment_point: 0,
             position: Vec3::new(n as f32 - 500.0, 0.0, 0.0),
             rotation: Quat::IDENTITY,
-            scale: Vec3::ONE,
             volume: Default::default(),
             faces: 6,
             te,

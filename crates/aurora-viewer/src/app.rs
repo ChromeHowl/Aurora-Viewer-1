@@ -244,8 +244,8 @@ mod describe;
 mod dev_toolbox;
 mod folders;
 mod hover_pick;
-mod people_actions;
 mod legacy_lists;
+mod people_actions;
 mod texture_picker;
 mod typing_pointer;
 use folders::bind_chat_log_folder;
@@ -13429,7 +13429,7 @@ impl App {
                     }
                 }
                 for idx in self.profile_worn_outline() {
-                    selection_wire.entry(idx).or_insert(true);
+                    highlights.wire.entry(idx).or_insert(true);
                 }
             }
             if !self.build.wireframe_supported {
@@ -20225,6 +20225,7 @@ impl App {
                         critical_required: false,
                         bad_credentials: false,
                         previous_session: false,
+                        network: false,
                         next_server: None,
                         unencrypted_server: Some("grid.example:8002".into()),
                     });
