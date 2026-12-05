@@ -1732,9 +1732,24 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
             // through the same @setenv lock as the editors
             menu::command(ui, p, "ui-env-bulk-menu").submenu("file-import", aurora_i18n::tr!("ui-env-bulk-menu"), free, |ui| {
                 for (kind, icon, key, label) in [
-                    (SettingsKind::Day, "sunset-2-filled", "ui-env-bulk-days", aurora_i18n::tr!("ui-env-bulk-days")),
-                    (SettingsKind::Sky, "sun-filled", "ui-env-bulk-skies", aurora_i18n::tr!("ui-env-bulk-skies")),
-                    (SettingsKind::Water, "droplet-filled", "ui-env-bulk-water", aurora_i18n::tr!("ui-env-bulk-water")),
+                    (
+                        SettingsKind::Day,
+                        "sunset-2-filled",
+                        "ui-env-bulk-days",
+                        aurora_i18n::tr!("ui-env-bulk-days"),
+                    ),
+                    (
+                        SettingsKind::Sky,
+                        "sun-filled",
+                        "ui-env-bulk-skies",
+                        aurora_i18n::tr!("ui-env-bulk-skies"),
+                    ),
+                    (
+                        SettingsKind::Water,
+                        "droplet-filled",
+                        "ui-env-bulk-water",
+                        aurora_i18n::tr!("ui-env-bulk-water"),
+                    ),
                 ] {
                     if menu::command(ui, p, key).item(icon, label) {
                         *action = BarAction::ImportWindlight(kind);
