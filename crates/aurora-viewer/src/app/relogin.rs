@@ -156,6 +156,7 @@ impl App {
             previous_session: true,
             next_server: None,
             network: false,
+            unencrypted_server: None,
         });
         true
     }
