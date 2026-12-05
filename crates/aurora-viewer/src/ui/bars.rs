@@ -1730,13 +1730,13 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
             }
             // menu_viewer.xml: File › Import › Windlight; the filed items go
             // through the same @setenv lock as the editors
-            menu::submenu(ui, p, "file-import", aurora_i18n::tr!("ui-env-bulk-menu"), free, |ui| {
-                for (kind, icon, label) in [
-                    (SettingsKind::Day, "sunset-2-filled", aurora_i18n::tr!("ui-env-bulk-days")),
-                    (SettingsKind::Sky, "sun-filled", aurora_i18n::tr!("ui-env-bulk-skies")),
-                    (SettingsKind::Water, "droplet-filled", aurora_i18n::tr!("ui-env-bulk-water")),
+            menu::command(ui, p, "ui-env-bulk-menu").submenu("file-import", aurora_i18n::tr!("ui-env-bulk-menu"), free, |ui| {
+                for (kind, icon, key, label) in [
+                    (SettingsKind::Day, "sunset-2-filled", "ui-env-bulk-days", aurora_i18n::tr!("ui-env-bulk-days")),
+                    (SettingsKind::Sky, "sun-filled", "ui-env-bulk-skies", aurora_i18n::tr!("ui-env-bulk-skies")),
+                    (SettingsKind::Water, "droplet-filled", "ui-env-bulk-water", aurora_i18n::tr!("ui-env-bulk-water")),
                 ] {
-                    if menu::item(ui, p, icon, label) {
+                    if menu::command(ui, p, key).item(icon, label) {
                         *action = BarAction::ImportWindlight(kind);
                     }
                 }
@@ -2044,18 +2044,18 @@ fn main_menus(ui: &mut egui::Ui, p: &Palette, panels: &mut Panels, st: &StatusIn
                 },
             );
             // Advanced › Set Window Size (floater_window_size.xml's sizes)
-            menu::submenu(ui, p, "app-window-filled", aurora_i18n::tr!("b9-window-size"), true, |ui| {
+            menu::command(ui, p, "b9-window-size").submenu("app-window-filled", aurora_i18n::tr!("b9-window-size"), true, |ui| {
                 for &(w, h, kind) in WINDOW_SIZES {
                     let label = if kind.is_empty() {
                         format!("{w} × {h}")
                     } else {
                         format!("{w} × {h} ({kind})")
                     };
-                    if menu::item(ui, p, "aspect-ratio-filled", &label) {
+                    if menu::command(ui, p, format!("window-size-{w}x{h}")).item("aspect-ratio-filled", &label) {
                         *action = BarAction::WindowSize(w, h);
                     }
                 }
-                if menu::item(ui, p, "edit-filled", aurora_i18n::tr!("ui-bars-window-size-custom")) {
+                if menu::command(ui, p, "ui-bars-window-size-custom").item("edit-filled", aurora_i18n::tr!("ui-bars-window-size-custom")) {
                     *action = BarAction::WindowSizeCustom;
                 }
             });

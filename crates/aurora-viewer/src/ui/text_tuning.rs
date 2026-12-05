@@ -48,7 +48,7 @@ mod tests {
     #[test]
     fn chat_lines_grow_by_the_spacing_only() {
         let ctx = egui::Context::default();
-        let _ = ctx.run_ui(egui::RawInput::default(), |_| {});
+        crate::ui::login::test_output(ctx.run_ui(egui::RawInput::default(), |_| {}));
         let job = || {
             egui::text::LayoutJob::simple(
                 "one\ntwo".into(),

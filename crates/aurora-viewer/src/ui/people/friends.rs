@@ -1190,8 +1190,9 @@ mod tests {
             .map(|w| w.rect)
             .collect();
         quick.sort_by(|a, b| a.left().total_cmp(&b.left()));
-        assert_eq!(quick.len(), 6, "an online friend's quick actions");
-        for events in click(quick[4].center()) {
+        // profile, IM, poke, offer and request teleport, contact details, more
+        assert_eq!(quick.len(), 7, "an online friend's quick actions");
+        for events in click(quick[5].center()) {
             frame(640.0, events, &mut settings, &mut st);
         }
         for _ in 0..2 {

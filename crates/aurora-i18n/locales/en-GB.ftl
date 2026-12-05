@@ -872,3 +872,12 @@ notecard-lsl-demo =
     { "    }" }
     { "}" }
     ```
+
+# Theme presets, follow-the-system theme, people in region (British spellings)
+ui-options-aurora-people-in-region-help = Show how many people are in a region beside its places: place details, About Land, search results, Places, favourites and the mini-map. Off, the viewer asks the map for nothing.
+ui-options-follow-system-no-accent = This desktop gives no accent colour, so the accent below stays.
+ui-options-follow-system-nothing = This desktop gives no theme to follow, so these colours stay. On Linux, xdg-desktop-portal-gtk gives the light or dark mode.
+ui-options-follow-system-theme-help = Your system's light or dark mode and accent colour, as they change. A colour chosen below stays.
+ui-options-system-folder-favorites = Favourites
+ui-options-theme-choice = Colour theme
+ui-options-theme-help = A ready-made set of colours for the whole interface; colours only, the layout stays. A theme.json of your own in the skin folder still takes precedence. When Follow the system theme is on, it applies on top of this theme, and the colours you pick below win over both.
