@@ -634,12 +634,7 @@ impl App {
         let prims = backup::inputs(&self.world, &keys, &|id| self.object_export_props(id));
         let assets = backup::assets(&prims);
         // Second Life's rule on every grid (see `rights::backup_prim`)
-        let cx = Context::new(
-            self.world.agent_id,
-            ExportGrid::SecondLife,
-            &self.world.inventory,
-            &assets,
-        );
+        let cx = Context::new(self.world.agent_id, ExportGrid::SecondLife, &self.world.inventory, &assets);
         let plan = backup::plan(&cx, prims, &self.object_export_job.comments);
         let items: HashMap<Uuid, (String, String)> = plan
             .textures

@@ -34,6 +34,7 @@ pub struct PrimInput {
     /// Relative to the parent for a child, as the simulator sends them.
     pub position: Vec3,
     pub rotation: Quat,
+    pub scale: Vec3,
     pub volume: VolumeParams,
     /// How many faces' texture entries are written.
     pub faces: usize,
@@ -122,6 +123,7 @@ pub fn inputs(world: &World, keys: &[ObjKey], props: &dyn Fn(Uuid) -> Option<Obj
                 },
                 position: o.position,
                 rotation: o.rotation,
+                scale: o.scale,
                 volume: o.volume,
                 faces,
                 te: o.te.as_deref().cloned().unwrap_or_default(),
@@ -346,6 +348,7 @@ mod tests {
             attachment_point: 0,
             position: Vec3::new(n as f32 - 500.0, 0.0, 0.0),
             rotation: Quat::IDENTITY,
+            scale: Vec3::ONE,
             volume: Default::default(),
             faces: 6,
             te,
