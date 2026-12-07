@@ -1,13 +1,11 @@
-﻿; Windows installer of Aurora Viewer +, a personal build of Aurora Viewer.
+; Windows installer of Aurora Viewer +, a personal build of Aurora Viewer.
 ;
-; The installer holds no viewer program: it installs the update engine
-; (engine\Update.ps1), which installs the build tools (with the user's
-; consent), downloads the public fork, builds the viewer on this PC and
-; installs it. "Update Aurora Viewer +" in the Start menu runs the same
-; engine later. See docs/INSTALLER.md.
+; The installer carries the FINISHED viewer (installer\payload\viewer):
+; nothing is compiled on the user's PC. The payload is a public build of
+; this fork's main, made on a PC with `cargo build --release` and staged
+; by hand (docs/INSTALLER.md). It never holds a private patch.
 ;
-; Compiled by .github/workflows/installer.yml, or by hand with Inno Setup
-; 6.3 or newer:
+; Compile by hand with Inno Setup 6.3 or newer:
 ;   iscc installer\AuroraFD.iss    (output: installer\output\)
 
 ; Strings are taken as written: no backslash escapes (paths)
@@ -17,7 +15,7 @@
 ; shortcut names and the Apps & Features entry. Folders, files and the
 ; mutex use the ASCII form.
 #define AppName "Aurora Viewer +"
-; The same folder name as engine\settings.json (folderName)
+; The folder name under %APPDATA% (local patches, kept on uninstall)
 #define AppFolder "AuroraViewerPlus"
 #define AppMutexName "Local\AuroraViewerPlus-update"
 #define RepoUrl "https://github.com/ChromeHowl/Aurora-Viewer-1"
@@ -30,9 +28,6 @@
   #define AppVersion "1.0.0"
 #endif
 
-#define PowerShell "{sys}\WindowsPowerShell\v1.0\powershell.exe"
-; the engine's path follows, quoted with doubled quotes ("") in each entry
-#define Engine "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File"
 
 [Setup]
 AppId={{11496EF1-89B8-4ED0-830C-8B5431E5B821}
@@ -41,7 +36,7 @@ AppVersion={#AppVersion}
 AppVerName={#AppName}
 AppPublisherURL={#RepoUrl}
 AppSupportURL={#RepoUrl}
-AppComments=Personal build of Aurora Viewer, built on this PC from source. Not an official Aurora Viewer release.
+AppComments=Personal build of Aurora Viewer. Not an official Aurora Viewer release.
 ; No administrator rights for the viewer itself: %LOCALAPPDATA%\Programs
 PrivilegesRequired=lowest
 DefaultDirName={autopf}\{#AppFolder}
@@ -59,7 +54,7 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 MinVersion=10.0
-; x64 Windows only: the build tools it installs are the x64 ones
+; x64 Windows only
 ArchitecturesAllowed=x64os
 ArchitecturesInstallIn64BitMode=x64os
 UninstallDisplayName={#AppName}
@@ -68,33 +63,40 @@ SetupLogging=yes
 CloseApplications=no
 
 [Messages]
-WelcomeLabel2=This will install [name] on your computer: a personal build of Aurora Viewer, not an official release.%n%nIt is built on this PC from its public source code. Setup installs the free tools the build needs (it asks you first), downloads the code, builds the viewer (20-60 minutes the first time, about 20 GB of free disk space) and installs it.%n%nLater, "Update [name]" in the Start menu gets the latest version the same way.
-FinishedLabel=Setup has finished.%n%nStart [name] from the Start menu or the desktop. If the build window reported a problem, fix what it said, then use "Update [name]" in the Start menu to try again.
+WelcomeLabel2=This will install [name] on your computer: a personal build of Aurora Viewer, not an official release.%n%nThe viewer is ready to run: nothing is built or downloaded. Installing again over an older version updates it and keeps your settings.
+FinishedLabel=Setup has finished.%n%nStart [name] from the Start menu or the desktop.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
-Source: "engine\Update.ps1"; DestDir: "{app}\engine"; Flags: ignoreversion
-Source: "engine\settings.json"; DestDir: "{app}\engine"; Flags: ignoreversion
+Source: "payload\viewer\*"; DestDir: "{app}\viewer"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "notice.txt"; DestDir: "{app}"; DestName: "About this build.txt"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+; Microsoft's Visual C++ runtime, which the viewer needs; run only when missing
+Source: "payload\vc_redist.x64.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Check: NeedsVCRuntime
 
-[Dirs]
-Name: "{app}\logs"
+[InstallDelete]
+; what the earlier build-on-your-PC installer left behind: its 20 GB build
+; folder, the update engine and its shortcuts
+Type: filesandordirs; Name: "{app}\build"
+Type: filesandordirs; Name: "{app}\engine"
+Type: filesandordirs; Name: "{app}\viewer.previous"
+Type: filesandordirs; Name: "{app}\viewer.older"
+Type: filesandordirs; Name: "{app}\viewer.new"
+Type: filesandordirs; Name: "{app}\viewer.swap"
+Type: files; Name: "{group}\Update {#AppName}.lnk"
+Type: files; Name: "{group}\Go back to the previous version.lnk"
+Type: filesandordirs; Name: "{group}\Update logs.lnk"
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\viewer\aurora-viewer.exe"; WorkingDir: "{app}\viewer"; Comment: "Personal build of Aurora Viewer"
-Name: "{group}\Update {#AppName}"; Filename: "{#PowerShell}"; Parameters: "{#Engine} ""{app}\engine\Update.ps1"" -Mode Update"; WorkingDir: "{app}"; Comment: "Download, build and install the latest version"
-Name: "{group}\Go back to the previous version"; Filename: "{#PowerShell}"; Parameters: "{#Engine} ""{app}\engine\Update.ps1"" -Mode Restore"; WorkingDir: "{app}"; Comment: "Put back the version installed before the last update"
-Name: "{group}\Update logs"; Filename: "{app}\logs"
 Name: "{group}\Uninstall {#AppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\viewer\aurora-viewer.exe"; WorkingDir: "{app}\viewer"; Tasks: desktopicon
 
 [Run]
-; Not a post-install choice: the build is the installation. Its own window
-; shows the progress; Setup waits for it.
-Filename: "{#PowerShell}"; Parameters: "{#Engine} ""{app}\engine\Update.ps1"" -Mode Install"; WorkingDir: "{app}"; StatusMsg: "Building {#AppName} on this PC: follow the progress in its window (20-60 minutes the first time)..."; Flags: waituntilterminated
+Filename: "{tmp}\vc_redist.x64.exe"; Parameters: "/install /quiet /norestart"; StatusMsg: "Installing the Microsoft Visual C++ runtime..."; Flags: waituntilterminated; Check: NeedsVCRuntime
+Filename: "{app}\viewer\aurora-viewer.exe"; WorkingDir: "{app}\viewer"; Description: "Start {#AppName}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; What the engine made in the install folder, which Setup only accepts
@@ -108,17 +110,25 @@ Type: filesandordirs; Name: "{app}\viewer.new"
 Type: filesandordirs; Name: "{app}\viewer.swap"
 Type: filesandordirs; Name: "{app}\old-*"
 Type: filesandordirs; Name: "{app}\build"
-Type: filesandordirs; Name: "{app}\tools"
 Type: filesandordirs; Name: "{app}\logs"
-Type: files; Name: "{app}\state.json"
 Type: dirifempty; Name: "{app}"
 
 [Code]
 var
   DeleteUserData: Boolean;
 
-{ The install folder: new, empty, or already this program's (its engine is
-  there). Never a folder of other files, whose "build", "tools" or "logs"
+{ True when the Visual C++ 2015-2022 x64 runtime is missing. }
+function NeedsVCRuntime(): Boolean;
+var
+  Installed: Cardinal;
+begin
+  Result := not (RegQueryDWordValue(HKLM64, 'SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64', 'Installed', Installed) and (Installed = 1));
+end;
+
+end;
+
+{ The install folder: new, empty, or already this program's (its viewer or
+  its old engine is there). Never a folder of other files, whose "build", "tools" or "logs"
   the uninstaller would delete. }
 function FolderAccepted(const Dir: String): Boolean;
 var
@@ -126,6 +136,7 @@ var
 begin
   Result := True;
   if not DirExists(Dir) then Exit;
+  if FileExists(AddBackslash(Dir) + 'viewer\aurora-viewer.exe') then Exit;
   if FileExists(AddBackslash(Dir) + 'engine\Update.ps1') then Exit;
   if FindFirst(AddBackslash(Dir) + '*', Found) then
   begin
@@ -190,6 +201,17 @@ begin
   end;
 end;
 
+{ Setup must not replace a running viewer. }
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  while ViewerRunning() do
+    if MsgBox('{#AppName} is open. Close it, then click OK to continue.', mbError, MB_OKCANCEL) = IDCANCEL then
+    begin
+      Result := 'Setup was cancelled because {#AppName} is open.';
+      Exit;
+    end;
+
 { The secondlife:, hop: and x-grid-location-info: link handlers, when they
   open this program's viewer (as the viewer's own removal does: another
   viewer's handler stays). }
@@ -225,7 +247,7 @@ begin
     end;
   end;
   if not UninstallSilent() then
-    DeleteUserData := MsgBox('{#AppName} and its build files will be removed.' + #13#10 + #13#10 +
+    DeleteUserData := MsgBox('{#AppName} will be removed.' + #13#10 + #13#10 +
       'Also delete your viewer data? Yes deletes:' + #13#10 +
       '- the settings, chat logs and cache (%APPDATA%\Aurora\AuroraViewer and %LOCALAPPDATA%\Aurora\AuroraViewer);' + #13#10 +
       '- from the Windows credential store: the saved logins (passwords and second-factor authorizations), the cache key, the translation services'' keys, the SOCKS 5 proxy user name and password, and the GitHub authorization of crash reports;' + #13#10 +

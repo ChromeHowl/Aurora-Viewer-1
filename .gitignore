@@ -59,3 +59,5 @@ __pycache__/
 
 # The Windows installer compiled by hand (docs/INSTALLER.md)
 /installer/output/
+installer/payload/
+installer/output/

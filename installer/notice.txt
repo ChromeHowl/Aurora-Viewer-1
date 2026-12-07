@@ -20,22 +20,12 @@ https://github.com/ChromeHowl/Aurora-Viewer-1 .
 What Setup does
 ---------------
 
-This installer contains no viewer program. It builds the viewer on this
-PC, from the public source code:
+The viewer is already built: Setup copies it to your PC, adds Start menu
+and desktop shortcuts, and installs Microsoft's Visual C++ runtime if your
+PC lacks it. Nothing is compiled and no source code is downloaded.
 
-1. It checks for the free tools the build needs and, after asking you,
-   installs the missing ones from their official websites: the Visual
-   Studio 2022 C++ build tools (Microsoft), Rust (rust-lang.org) and Git
-   (git-for-windows on GitHub). Before each build, Rust's stable version is
-   brought up to date (the code needs a recent one).
-2. It downloads the latest code of the fork.
-3. It builds the viewer: 20-60 minutes the first time, with about 20 GB
-   of free disk space. A window shows each step and the time spent.
-4. It installs the viewer, with Start menu and desktop shortcuts.
-
-Later, "Update Aurora Viewer +" in the Start menu gets and builds the
-latest version the same way, and keeps the previous version until the new
-one works.
+To update, run the newer Setup over the old one: it replaces the viewer
+and keeps your settings.
 
 Your settings
 -------------
