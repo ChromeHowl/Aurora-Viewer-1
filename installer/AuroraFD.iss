@@ -125,8 +125,6 @@ begin
   Result := not (RegQueryDWordValue(HKLM64, 'SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64', 'Installed', Installed) and (Installed = 1));
 end;
 
-end;
-
 { The install folder: new, empty, or already this program's (its viewer or
   its old engine is there). Never a folder of other files, whose "build", "tools" or "logs"
   the uninstaller would delete. }
@@ -211,6 +209,7 @@ begin
       Result := 'Setup was cancelled because {#AppName} is open.';
       Exit;
     end;
+end;
 
 { The secondlife:, hop: and x-grid-location-info: link handlers, when they
   open this program's viewer (as the viewer's own removal does: another
