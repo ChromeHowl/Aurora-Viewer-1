@@ -190,7 +190,7 @@ impl Picker {
                                         p.violet_light,
                                         16.0,
                                     );
-                                    let label = tree::label(ui, tree::name(&row.name, p), *selected == row.id, egui::Sense::click(), None);
+                                    let label = tree::label(ui, tree::name(&row.name, p), *selected == row.id, egui::Sense::click(), false);
                                     if label.on_hover_text(&row.path).clicked() {
                                         *selected = row.id;
                                         ui.close();

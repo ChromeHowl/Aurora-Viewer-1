@@ -306,7 +306,7 @@ pub fn textured_quad(painter: &egui::Painter, tex: egui::TextureId, corners: [Po
 /// Avatars to show: loaded ones at their exact place, then the others from
 /// the coarse locations (id, render position, height known), and how many
 /// are loaded.
-fn avatars(world: &World) -> (Vec<(Uuid, Vec3, bool)>, usize) {
+pub(crate) fn avatars(world: &World) -> (Vec<(Uuid, Vec3, bool)>, usize) {
     let now = Instant::now();
     let mut out: Vec<(Uuid, Vec3, bool)> = Vec::new();
     for (idx, o) in world.objects.avatars() {

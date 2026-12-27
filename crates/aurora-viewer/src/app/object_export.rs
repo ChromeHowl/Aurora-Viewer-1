@@ -695,7 +695,7 @@ impl App {
     }
 
     /// The full properties of a prim, from the selection or the menu's.
-    fn object_export_props(&self, id: Uuid) -> Option<aurora_net::build::ObjectProps> {
+    pub(super) fn object_export_props(&self, id: Uuid) -> Option<aurora_net::build::ObjectProps> {
         self.build
             .props
             .get(&id)

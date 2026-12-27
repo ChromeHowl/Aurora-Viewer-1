@@ -236,7 +236,7 @@ impl Editor {
                 ));
                 self.poser.storage.inject(
                     request.subject,
-                    storage::Loaded::Animation(animation.anim.clone(), request.mode, field_name(&source.name)),
+                    storage::Loaded::Animation(animation.anim.clone().into(), request.mode, field_name(&source.name)),
                 );
             }
             None if streamer.asset_settled(&source.asset) || request.since.elapsed() > PATIENCE => {

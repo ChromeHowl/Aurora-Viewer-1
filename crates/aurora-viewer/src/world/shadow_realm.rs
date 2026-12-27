@@ -823,7 +823,7 @@ mod tests {
         let far = id(77);
         world.coarse.insert(handle, vec![(far, Vec3::new(10.0, 10.0, 20.0))]);
         let has = |list: Vec<super::super::radar::Sighting>, who: &Uuid| list.iter().any(|s| s.id == *who);
-        let on_map = |w: &World, who: &Uuid| crate::ui::minimap::avatars(w).iter().any(|a| a.0 == *who);
+        let on_map = |w: &World, who: &Uuid| crate::ui::minimap::avatars(w).0.iter().any(|a| a.0 == *who);
         let nearby = |w: &World, who: &Uuid| crate::ui::people::nearby(w).iter().any(|a| a.0 == *who);
         for who in [wolf, far] {
             assert!(has(sightings(&world), &who) && on_map(&world, &who) && nearby(&world, &who));

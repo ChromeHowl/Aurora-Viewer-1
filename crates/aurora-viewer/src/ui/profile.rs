@@ -1059,6 +1059,7 @@ impl ProfileUi {
                             pics,
                             images,
                             banners: &self.banners,
+                            worn: &self.worn,
                             world,
                             want_names,
                             web,

@@ -2637,7 +2637,7 @@ mod tests {
         for tab in [Drawer::Landmarks, Drawer::History, Drawer::Friends] {
             for room in [None, Some(72.0), Some(120.0)] {
                 let mut map = WorldMapUi::default();
-                map.ov.landmarks.refresh(&w.inventory);
+                map.ov.landmarks.refresh(&w.inventory, false);
                 // the second frame places the panel from the first one's size
                 for _ in 0..2 {
                     frames.run(Vec::new(), |ui| {

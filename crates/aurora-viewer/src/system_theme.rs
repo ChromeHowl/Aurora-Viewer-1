@@ -65,7 +65,12 @@ pub fn colors(look: Look, chosen: &InterfaceColors) -> InterfaceColors {
     } else {
         (chosen.surface, chosen.text)
     };
-    InterfaceColors { accent, surface, text }
+    InterfaceColors {
+        accent,
+        surface,
+        text,
+        teal: chosen.teal,
+    }
 }
 
 /// The system's look as last read.

@@ -101,7 +101,9 @@ impl BackupWindow {
                     let text = aurora_i18n::tr!("object-export-saving-textures", count = *left);
                     widgets::progress(ui, p, "object_backup_progress", fraction, 200.0, &text, None);
                 }
-                Some(Progress::Writing) => common::small(ui, p, aurora_i18n::tr!("object-export-writing")),
+                Some(Progress::Writing) => {
+                    common::small(ui, p, aurora_i18n::tr!("object-export-writing"));
+                }
                 Some(Progress::Choosing) | None => {
                     if let Some(notice) = &self.notice {
                         ui.add(egui::Label::new(RichText::new(notice).size(11.0).color(p.muted)).wrap());

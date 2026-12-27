@@ -285,7 +285,7 @@ impl App {
         for o in out {
             match o {
                 Out::Say(text) => self.report_command(text),
-                Out::Take { key, folder, copy } => self.take_object(key, folder, copy),
+                Out::Take { key, folder, copy } => self.chat_take_object(key, folder, copy),
                 Out::Rename { key, name } => self.rename_object(key, name),
                 Out::Drop { item, object } => self.drop_item(item, object),
             }
@@ -295,7 +295,7 @@ impl App {
     /// DeRezObject of one root, after the take rule: what the Take and Take
     /// Copy entries would grey out is skipped (the Legacy commands send it
     /// and leave the refusal to the server).
-    fn take_object(&mut self, key: ObjKey, folder: Uuid, copy: bool) {
+    fn chat_take_object(&mut self, key: ObjKey, folder: Uuid, copy: bool) {
         let Some(idx) = self.world.objects.index_of(&key) else {
             return;
         };
@@ -329,7 +329,7 @@ impl App {
             }
         }
         // RLVa refuses without a word, like the menus' greyed entries
-        if !self.world.rlva_can_take_object(root, copy) {
+        if !self.world.rlva_can_chat_take_object(root, copy) {
             return;
         }
         self.send(NetCommand::Build(BuildCmd::DeRez {

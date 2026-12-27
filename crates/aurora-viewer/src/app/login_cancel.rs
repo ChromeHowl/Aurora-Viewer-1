@@ -200,6 +200,7 @@ mod tests {
             previous_session: true,
             next_server: None,
             unencrypted_server: None,
+            network: false,
         }
     }
 

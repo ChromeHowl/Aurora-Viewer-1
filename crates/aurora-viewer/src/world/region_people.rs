@@ -362,7 +362,9 @@ mod tests {
         }
         assert_eq!(people.by_name(&map, "Ahern", own, t0), Some(People::Count(8)));
         // a region that is down has nobody, as in the tracker
-        map.sims.get_mut(&(10, 20)).expect("inserted").access = SIM_ACCESS_DOWN;
+        let mut down = map.sims.get(&(10, 20)).expect("inserted").clone();
+        down.access = SIM_ACCESS_DOWN;
+        map.sims.insert((10, 20), down);
         assert_eq!(status(&map, "Ahern", own).agents, Some(0));
         assert_eq!(people.by_name(&map, "Ahern", own, t0), Some(People::Count(0)));
         assert_eq!(people.by_name(&map, "  ", own, t0), None);
