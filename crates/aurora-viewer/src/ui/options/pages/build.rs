@@ -152,28 +152,31 @@ fn new_objects(cx: &mut Cx) {
                 }
             },
         );
-        cx.keywords("FSBuildPrefs_EmbedItem FSBuildPrefs_Item embed contents").row_with(
-            tr!("ui-options-build-new-embed"),
-            tr!("ui-options-build-new-embed-hint"),
-            &field!(build.new_objects.accounts),
-            |ui, s, st, _| {
-                let Some(view) = st.new_objects.as_ref() else {
-                    ui.label(tr!("ui-options-build-new-logged-out"));
-                    return false;
-                };
-                let mut a = s.build.new_objects.account(view.agent);
-                let before = a;
-                widgets::switch(ui, &p, &mut a.embed);
-                match drop_slot(ui, &p, &view.embed, view.carried.map(|c| c.embed), a.embed_item.is_some()) {
-                    Slot::Dropped => a.embed_item = view.carried.filter(|c| c.embed).map(|c| c.item).or(a.embed_item),
-                    Slot::Cleared => a.embed_item = None,
-                    Slot::Idle => {}
-                }
-                s.build.new_objects.set_account(view.agent, a);
-                a != before
-            },
-        );
+        cx.keywords("FSBuildPrefs_EmbedItem FSBuildPrefs_Item embed contents")
+            .link_as("build.new_embed")
+            .row_with(
+                tr!("ui-options-build-new-embed"),
+                tr!("ui-options-build-new-embed-hint"),
+                &field!(build.new_objects.accounts),
+                |ui, s, st, _| {
+                    let Some(view) = st.new_objects.as_ref() else {
+                        ui.label(tr!("ui-options-build-new-logged-out"));
+                        return false;
+                    };
+                    let mut a = s.build.new_objects.account(view.agent);
+                    let before = a;
+                    widgets::switch(ui, &p, &mut a.embed);
+                    match drop_slot(ui, &p, &view.embed, view.carried.map(|c| c.embed), a.embed_item.is_some()) {
+                        Slot::Dropped => a.embed_item = view.carried.filter(|c| c.embed).map(|c| c.item).or(a.embed_item),
+                        Slot::Cleared => a.embed_item = None,
+                        Slot::Idle => {}
+                    }
+                    s.build.new_objects.set_account(view.agent, a);
+                    a != before
+                },
+            );
         cx.keywords("FSBuildPrefs_UseCustomScript FSBuildPrefs_CustomScriptItem script template")
+            .link_as("build.new_script")
             .row_with(
                 tr!("ui-options-build-new-script"),
                 tr!("ui-options-build-new-script-hint"),
