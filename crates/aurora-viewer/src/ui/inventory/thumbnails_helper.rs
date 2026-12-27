@@ -198,7 +198,7 @@ pub(super) fn show(ctx: &egui::Context, p: &Palette, inv: &Inventory, st: &mut I
         ui.label(RichText::new(aurora_i18n::tr!("l3-thumbs-help")).size(12.0).color(p.muted));
         ui.add_space(6.0);
         let width = ui.available_width();
-        egui::ScrollArea::vertical()
+        crate::ui::scroll_area::ScrollArea::vertical()
             .id_salt("thumbs_list")
             .max_height(220.0)
             .auto_shrink([false, false])
@@ -287,7 +287,7 @@ pub(super) fn show(ctx: &egui::Context, p: &Palette, inv: &Inventory, st: &mut I
             }
         });
         ui.add_space(6.0);
-        egui::ScrollArea::vertical()
+        crate::ui::scroll_area::ScrollArea::vertical()
             .id_salt("thumbs_log")
             .stick_to_bottom(true)
             .auto_shrink([false, false])

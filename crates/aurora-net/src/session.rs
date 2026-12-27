@@ -11970,7 +11970,7 @@ mod script_dialog_tests {
         let sock = Arc::new(UdpSocket::bind("127.0.0.1:0").await.expect("viewer socket"));
         let main = UdpSocket::bind("127.0.0.1:0").await.expect("main simulator");
         let main_addr = main.local_addr().expect("main address");
-        let (events, received) = crossbeam_channel::unbounded();
+        let (events, _received) = crossbeam_channel::unbounded();
         let sh = test_shared(events);
         let one_sim = || [(main_addr, Sim::new(main_addr, 10))].into();
         let ago = |seconds| Instant::now().checked_sub(Duration::from_secs(seconds)).expect("uptime");
@@ -12010,11 +12010,7 @@ mod script_dialog_tests {
         }
         session.tick();
         assert!(session.finished, "a pause never hides a lost region");
-        assert!(
-            received
-                .try_iter()
-                .any(|(_, event)| matches!(event, NetEvent::Disconnected { lost: true, .. }))
-        );
+        assert!(matches!(session.ending, Some(NetEvent::Disconnected { lost: true, .. })));
     }
 
     #[tokio::test]

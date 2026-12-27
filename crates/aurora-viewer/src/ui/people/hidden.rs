@@ -72,7 +72,7 @@ pub(super) fn tab(ui: &mut egui::Ui, c: &mut Ctx, st: &mut PeopleUi) {
     });
     ui.add_space(7.0);
     let list = entries(world, &st.filter.trim().to_lowercase());
-    egui::ScrollArea::vertical()
+    crate::ui::scroll_area::ScrollArea::vertical()
         .id_salt("people-hidden-rows")
         .auto_shrink([false, false])
         .show(ui, |ui| {
@@ -149,32 +149,34 @@ pub(super) fn legacy_tab(ui: &mut egui::Ui, p: &Palette, world: &World, filter: 
     let w = widgets::header_width(ui, id);
     let title = aurora_i18n::tr!("ui-people-name", value0 = format!("{}", count(world)));
     widgets::header_row(ui, p, &[(&title, w - 110.0), ("", 110.0)]);
-    let out = egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-        if list.is_empty() {
-            ui.label(RichText::new(aurora_i18n::tr!("hidefriend-list-empty")).size(12.0).color(p.muted));
-        }
-        for (friend, name) in &list {
-            ui.horizontal(|ui| {
-                ui.set_min_height(20.0);
-                let name_w = (ui.available_width() - 120.0).max(60.0);
-                let r = ui
-                    .allocate_ui_with_layout(Vec2::new(name_w, 18.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                        ui.add(
-                            egui::Label::new(RichText::new(name).size(13.0).color(p.ink))
-                                .truncate()
-                                .sense(Sense::click()),
-                        )
-                    })
-                    .inner;
-                row_menu(&r, p, *friend, actions);
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if widgets::flat_button(ui, p, aurora_i18n::tr!("hidefriend-unhide-short")).clicked() {
-                        unhide(ui, *friend);
-                    }
+    let out = crate::ui::scroll_area::ScrollArea::vertical()
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            if list.is_empty() {
+                ui.label(RichText::new(aurora_i18n::tr!("hidefriend-list-empty")).size(12.0).color(p.muted));
+            }
+            for (friend, name) in &list {
+                ui.horizontal(|ui| {
+                    ui.set_min_height(20.0);
+                    let name_w = (ui.available_width() - 120.0).max(60.0);
+                    let r = ui
+                        .allocate_ui_with_layout(Vec2::new(name_w, 18.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                            ui.add(
+                                egui::Label::new(RichText::new(name).size(13.0).color(p.ink))
+                                    .truncate()
+                                    .sense(Sense::click()),
+                            )
+                        })
+                        .inner;
+                    row_menu(&r, p, *friend, actions);
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if widgets::flat_button(ui, p, aurora_i18n::tr!("hidefriend-unhide-short")).clicked() {
+                            unhide(ui, *friend);
+                        }
+                    });
                 });
-            });
-        }
-    });
+            }
+        });
     widgets::remember_scroll_bar(ui, id, &out);
 }
 

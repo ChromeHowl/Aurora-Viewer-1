@@ -191,7 +191,7 @@ fn top(ui: &mut egui::Ui, p: &Palette, form: &mut Form, inventory: &Inventory, a
     });
     widgets::divider(ui, p);
     let object = matches!(form.destination, Destination::Object { .. });
-    egui::ScrollArea::vertical()
+    crate::ui::scroll_area::ScrollArea::vertical()
         .id_salt("script_import_rows")
         .auto_shrink([false, false])
         .show(ui, |ui| {

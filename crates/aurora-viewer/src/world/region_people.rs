@@ -660,7 +660,8 @@ mod tests {
         draw(&people, &map, now);
         people.pump(&mut map, now);
         let sent = map.take_commands();
-        assert_eq!(sent.len(), 2);
+        // the known region's avatars, and the block of the slot in its four strips
+        assert_eq!(sent.len(), 1 + 4);
         assert!(sent.iter().any(|c| matches!(c, NetCommand::MapItemRequest { handle, .. }
             if *handle == aurora_net::origin_to_handle(10 * 256, 20 * 256))));
         assert!(

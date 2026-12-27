@@ -118,11 +118,10 @@ impl ShadowRealmUi {
                 egui::Layout::top_down(egui::Align::Min),
                 |ui| {
                     ui.set_height(height);
-                    egui::ScrollArea::vertical().id_salt(WINDOW).auto_shrink([false, false]).show_rows(
-                        ui,
-                        ROW_H,
-                        shown.len(),
-                        |ui, range| {
+                    crate::ui::scroll_area::ScrollArea::vertical()
+                        .id_salt(WINDOW)
+                        .auto_shrink([false, false])
+                        .show_rows(ui, ROW_H, shown.len(), |ui, range| {
                             if shown.is_empty() {
                                 ui.label(RichText::new(aurora_i18n::tr!("sr-empty")).color(p.muted));
                             }
@@ -195,8 +194,7 @@ impl ShadowRealmUi {
                                     }
                                 });
                             }
-                        },
-                    );
+                        });
                 },
             );
             ui.add_space(6.0);

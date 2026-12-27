@@ -1089,7 +1089,7 @@ impl ProfileUi {
                     TAB_NOTES => notes_tab(ui, &c, w, profile, &mut actions),
                     TAB_WORN => {
                         let mut asked = Vec::new();
-                        egui::ScrollArea::vertical()
+                        crate::ui::scroll_area::ScrollArea::vertical()
                             .id_salt(("profile-worn", w.id))
                             .auto_shrink([false, false])
                             .show(ui, |ui| {

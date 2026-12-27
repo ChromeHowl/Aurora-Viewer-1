@@ -93,31 +93,33 @@ pub(super) fn show(
         ui.add_space(6.0);
         let rows = rows(inv, &prefs.protected, &state.filter);
         state.selected.retain(|id| prefs.protected.contains(id));
-        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            if rows.is_empty() {
-                ui.label(RichText::new(aurora_i18n::tr!("l3-protected-empty")).color(p.muted));
-            }
-            for (id, name) in rows {
-                let text = match &name {
-                    Some(name) => RichText::new(name).color(p.ink),
-                    None => RichText::new(aurora_i18n::tr!("l3-protected-unknown")).italics().color(p.muted),
-                };
-                let selected = state.selected.contains(&id);
-                let response = ui.selectable_label(selected, text);
-                if response.clicked() {
-                    if ui.input(|i| i.modifiers.command || i.modifiers.shift) {
-                        if !state.selected.remove(&id) {
-                            state.selected.insert(id);
+        crate::ui::scroll_area::ScrollArea::vertical()
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                if rows.is_empty() {
+                    ui.label(RichText::new(aurora_i18n::tr!("l3-protected-empty")).color(p.muted));
+                }
+                for (id, name) in rows {
+                    let text = match &name {
+                        Some(name) => RichText::new(name).color(p.ink),
+                        None => RichText::new(aurora_i18n::tr!("l3-protected-unknown")).italics().color(p.muted),
+                    };
+                    let selected = state.selected.contains(&id);
+                    let response = ui.selectable_label(selected, text);
+                    if response.clicked() {
+                        if ui.input(|i| i.modifiers.command || i.modifiers.shift) {
+                            if !state.selected.remove(&id) {
+                                state.selected.insert(id);
+                            }
+                        } else {
+                            state.selected = HashSet::from([id]);
                         }
-                    } else {
-                        state.selected = HashSet::from([id]);
+                    }
+                    if response.double_clicked() && name.is_some() && show_inv {
+                        reveal = Some(id);
                     }
                 }
-                if response.double_clicked() && name.is_some() && show_inv {
-                    reveal = Some(id);
-                }
-            }
-        });
+            });
     });
     st.protected_folders.open = open;
     if let Some(id) = reveal {

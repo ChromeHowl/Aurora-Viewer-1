@@ -586,6 +586,9 @@ fn system_folders(cx: &mut Cx) {
                 reset: move |s: &mut Settings, d: &Settings| set_hidden(s, name, hidden(d, name)),
             };
             let p = cx.p;
+            // one setting for all these rows: each has its own link
+            let link = name.trim_start_matches('#').to_lowercase().replace(' ', "_");
+            cx.link_as(format_args!("inventory.system_folder.{link}"));
             cx.row(label(name), tr!("ui-options-system-folder-hint"), &track, |ui, s| {
                 let mut shown = !hidden(s, name);
                 if super::super::toggle(ui, &p, &mut shown) {

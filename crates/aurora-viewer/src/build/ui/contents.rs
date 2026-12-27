@@ -192,6 +192,13 @@ pub fn show(ui: &mut egui::Ui, p: &Palette, tool: &mut BuildTool, world: &mut Wo
         ) {
             widgets::flip_floater(ui.ctx(), "build_contents_filters", &mut tool.ui.contents_filters_open);
         }
+        // Aurora addition: several script files of the disk at once, enabled
+        // like "New script" (the app asks the same drop rules before it makes
+        // anything). Both layouts share this row; an icon, as the row below
+        // has no room for another label beside the filter.
+        if crate::ui::widgets::icon_button(ui, p, "file-import", aurora_i18n::tr!("script-import-menu"), editable && single) {
+            tool.ui.requests.push(super::Request::ImportScripts { object: object_id });
+        }
     });
     ui.horizontal(|ui| {
         // under New script, as floater_tools.xml stacks them; LLPanelContents::getState:
@@ -204,18 +211,6 @@ pub fn show(ui: &mut egui::Ui, p: &Palette, tool: &mut BuildTool, world: &mut Wo
             .clicked()
         {
             tool.new_notecard(world, idx);
-        }
-        // Aurora addition: several script files of the disk at once, enabled
-        // like "New script" (the app asks the same drop rules before it makes
-        // anything). Both layouts share this row.
-        if ui
-            .add_enabled(
-                editable && single,
-                egui::Button::new(RichText::new(aurora_i18n::tr!("script-import-menu")).size(font_size)),
-            )
-            .clicked()
-        {
-            tool.ui.requests.push(super::Request::ImportScripts { object: object_id });
         }
         if ui
             .button(RichText::new(aurora_i18n::tr!("common-rights")).size(font_size))
