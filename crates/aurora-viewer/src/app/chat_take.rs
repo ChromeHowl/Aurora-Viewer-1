@@ -329,7 +329,7 @@ impl App {
             }
         }
         // RLVa refuses without a word, like the menus' greyed entries
-        if !self.world.rlva_can_chat_take_object(root, copy) {
+        if !self.world.rlva_can_take_object(root, copy) {
             return;
         }
         self.send(NetCommand::Build(BuildCmd::DeRez {
