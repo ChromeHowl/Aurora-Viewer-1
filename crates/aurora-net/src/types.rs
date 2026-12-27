@@ -2791,7 +2791,7 @@ pub enum NetCommand {
     /// llviewerinventory.cpp). `item` is the item as last known, with its
     /// current asset.
     SetItemRights {
-        item: crate::inventory::InvItem,
+        item: Box<crate::inventory::InvItem>,
         rights: crate::inventory::upload::Permissions,
     },
     /// A new environment settings item holding `data` (LLSettingsVOBase::

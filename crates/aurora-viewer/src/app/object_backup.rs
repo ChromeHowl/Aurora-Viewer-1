@@ -72,7 +72,7 @@ enum Stage {
         plan: backup::Plan,
         /// Name and description of the item that lets each texture pass.
         items: HashMap<Uuid, (String, String)>,
-        fetch: J2cFetch,
+        fetch: Box<J2cFetch>,
     },
     Writing {
         path: PathBuf,
@@ -286,7 +286,7 @@ impl App {
                 fetch.poll(ctx, &mut self.scene, now);
                 if fetch.done() {
                     self.object_backup.progress = Some(Progress::Writing);
-                    self.object_backup_write(ctx, path, plan, items, fetch)
+                    self.object_backup_write(ctx, path, plan, items, *fetch)
                 } else {
                     self.object_backup.progress = Some(Progress::Textures {
                         left: fetch.left(),
@@ -329,7 +329,7 @@ impl App {
             plan.textures.len(),
             plan.left_out
         );
-        let fetch = J2cFetch::new(&plan.textures);
+        let fetch = Box::new(J2cFetch::new(&plan.textures));
         Stage::Fetching { path, plan, items, fetch }
     }
 

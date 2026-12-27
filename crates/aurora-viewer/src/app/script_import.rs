@@ -440,7 +440,7 @@ impl App {
                 let rights = self.settings.inventory.creation_permissions.scripts.permissions();
                 if (rights.group, rights.everyone) != (saved.group_mask, saved.everyone_mask) {
                     self.send(NetCommand::SetItemRights {
-                        item: saved.clone(),
+                        item: Box::new(saved.clone()),
                         rights: aurora_net::inventory::upload::Permissions {
                             next_owner: saved.next_owner_mask,
                             group: rights.group,
