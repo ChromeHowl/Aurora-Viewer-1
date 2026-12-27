@@ -42,7 +42,7 @@
 
 pub mod backup;
 mod color;
-mod common;
+pub(crate) mod common;
 pub(crate) use common::swatch as texture_swatch;
 mod compact;
 pub(crate) mod contents;
