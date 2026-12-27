@@ -81,7 +81,7 @@ mod tests {
 
     fn social() -> Social {
         let mut social = Social::default();
-        social.friends = vec![friend(1), friend(2)];
+        *social.friends = vec![friend(1), friend(2)];
         for n in [1, 2, 3] {
             social.names.insert(id(n), format!("Resident {n}"));
         }
@@ -174,7 +174,7 @@ mod tests {
     #[test]
     fn the_messages_of_a_hidden_friend_still_arrive() {
         let mut world = World::new(std::sync::Arc::new(crate::scene::avatar::AvatarLibrary::load()));
-        world.social.friends = vec![friend(1), friend(2)];
+        *world.social.friends = vec![friend(1), friend(2)];
         world.status.cfg.friends_only = true;
         assert!(world.hide_friend(id(1)));
         assert!(!world.friends_only_drops(&id(1), "Resident"));
@@ -188,7 +188,7 @@ mod tests {
     #[test]
     fn contact_set_views_leave_the_hidden_friends_out() {
         let mut world = World::new(std::sync::Arc::new(crate::scene::avatar::AvatarLibrary::load()));
-        world.social.friends = vec![friend(1), friend(2)];
+        *world.social.friends = vec![friend(1), friend(2)];
         world.contact_sets.add_set("Family");
         world.contact_sets.add_to_set(&[id(1), id(2)], "Family", |_| true);
         assert_eq!(world.contact_set_members("Family"), vec![id(1), id(2)]);
@@ -204,7 +204,7 @@ mod tests {
     fn a_hidden_friend_loses_the_look_of_its_sets() {
         use crate::world::contact_sets::appearance::Visuals;
         let mut world = World::new(std::sync::Arc::new(crate::scene::avatar::AvatarLibrary::load()));
-        world.social.friends = vec![friend(1)];
+        *world.social.friends = vec![friend(1)];
         world.contact_sets.add_set("Family");
         world.contact_sets.add_to_set(&[id(1)], "Family", |_| true);
         world.contact_sets.set_color("Family", [1.0, 0.0, 0.0, 1.0]);

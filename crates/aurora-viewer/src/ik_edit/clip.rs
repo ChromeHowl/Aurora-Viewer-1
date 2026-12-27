@@ -32,6 +32,7 @@ mod together;
 mod ui;
 use document::{Document, FPS, MAX_FRAME};
 pub use files::Prepared;
+pub(super) use timeline::WINDOW_ID as TIMELINE_WINDOW;
 pub(super) use ui::equal_width;
 
 /// The animation editor's window: its own, narrower than IK contacts'.

@@ -41,7 +41,11 @@
 //!
 //! A pixel also has its cut, the place under which its fragments let
 //! nothing through: between runs of faces it goes into the depth of the
-//! pass, and what lies under it is left out before its shader.
+//! pass, and what lies under it is left out before its shader. The low
+//! byte caches the slot count at the last cut. A pixel with no new slots
+//! can keep its depth across runs. Its own six slots sort in registers
+//! for both the cut and composition, with the same tie order as the
+//! general sort of a pixel with pages.
 //!
 //! Before each view the heads of the pixels and the count of the pool are
 //! emptied (`Lists::clear`), which a device does at the speed of its
@@ -97,7 +101,7 @@ pub(crate) fn scene_source(source: String, features: wgpu::Features) -> String {
 /// pixel, without those that read the world's materials: for the previews
 /// (preview_blend.rs), whose see-through faces are sorted the same way.
 pub(crate) fn order_source() -> String {
-    let source = include_str!("shaders/object.wgsl");
+    let source = crate::object_wgsl();
     let part = |from: &str, to: &str| {
         let start = source.find(from)?;
         let end = start + source[start..].find(to)?;
@@ -252,6 +256,39 @@ pub(crate) fn fronts_size(pixels: u64, pages: u64, max_binding: u64) -> Option<u
     let size = pixels.max(1) * u64::from(PIXEL_WORDS) * 4 + (pages + 1) * u64::from(PAGE_WORDS) * 4;
     // (the shader counts its words in 32 bits)
     (size <= max_binding && size / 4 <= u64::from(u32::MAX) && pages <= POOL_MOST).then_some(size)
+}
+
+/// Bytes of the lists of a view of `pixels` as they are first made: the
+/// fronts, and the pass's targets (haze, range, depth). 0 when the device
+/// has no binding that large.
+pub(crate) fn first_bytes(pixels: u64, features: wgpu::Features, max_binding: u64) -> u64 {
+    let targets = [HAZE_FORMAT, range_format(features), wgpu::TextureFormat::Depth32Float]
+        .iter()
+        .map(|format| u64::from(format.block_copy_size(None).unwrap_or(4)))
+        .sum::<u64>();
+    fronts_size(pixels, pool_start(pixels), max_binding).map_or(0, |fronts| fronts + pixels * targets)
+}
+
+/// Those of a view of `pixels` with a binding of any size: what a pixel of
+/// a smaller view takes, one that can have its lists where this one has none.
+pub(crate) fn unbound_bytes(pixels: u64, features: wgpu::Features) -> u64 {
+    first_bytes(pixels, features, u64::MAX)
+}
+
+/// Whether a view of `pixels` can have its lists with bindings of
+/// `max_binding`.
+pub(crate) fn fits(pixels: u64, max_binding: u64) -> bool {
+    fronts_size(pixels, pool_start(pixels), max_binding).is_some()
+}
+
+/// The largest view, in pixels, one binding of the device holds the fronts
+/// of (0: none).
+pub(crate) fn most_pixels(max_binding: u64) -> u64 {
+    // four pixels and the page they start with; the count of the pool, and
+    // the page begun for the last ones
+    let four = 4 * u64::from(PIXEL_WORDS) * 4 + u64::from(PAGE_WORDS) * 4;
+    let bytes = max_binding.min(u64::from(u32::MAX) * 4);
+    bytes.saturating_sub(2 * u64::from(PAGE_WORDS) * 4) / four * 4
 }
 
 /// Times the cut of the pixels goes into the depth of the pass of the
@@ -604,14 +641,28 @@ mod tests {
 
     #[test]
     fn the_early_test_leaves_the_shader_where_the_device_lacks_it() {
-        let source = include_str!("shaders/object.wgsl");
+        let source = crate::object_wgsl();
         assert_eq!(
             source.matches("@early_depth_test(force)").count(),
             1,
             "the pass of the blended faces alone"
         );
-        assert_eq!(crate::object_shader_source(EARLY_TEST), source);
+        // (the lamps' walks apart: a Mac takes two, `one_lamp_walk`)
+        let two = crate::two_lamp_walks(source);
+        assert_eq!(two.matches(crate::TWO_LAMP_WALKS).count(), 1, "the lamps' walks are found");
+        assert_eq!(crate::two_lamp_walks(&crate::object_shader_source(EARLY_TEST)), two);
         assert!(!crate::object_shader_source(wgpu::Features::empty()).contains("@early_depth_test"));
+        // env.wgsl's: deep snow's surface, and the water reflection's gate
+        let env = crate::env_wgsl();
+        assert_eq!(
+            env.matches("@early_depth_test(less_equal)").count(),
+            3,
+            "deep snow's surface: whole, and its two depth prepass entries"
+        );
+        assert_eq!(env.matches("@early_depth_test(force)").count(), 1, "the water reflection's gate");
+        assert_eq!(env.matches("@early_depth_test").count(), 4);
+        assert_eq!(crate::env_shader_source(EARLY_TEST), env);
+        assert!(!crate::env_shader_source(wgpu::Features::empty()).contains("@early_depth_test"));
         // the one draw over the screen, and what it needs of the device
         let two = scene_source(source.to_string(), TWO_SOURCES);
         assert!(two.starts_with("enable dual_source_blending;"));
@@ -634,8 +685,30 @@ mod tests {
             assert_eq!(source.matches(&format!("fn {function}")).count(), 1, "{function}");
         }
         assert!(!source.contains("@fragment") && !source.contains("records["));
-        let common = include_str!("shaders/common.wgsl");
+        let common = crate::common_wgsl();
         assert!(common.contains("const HDR_MAX: f32 = 65504.0;"));
+    }
+
+    #[test]
+    fn the_first_lists_take_as_much_as_measured() {
+        // 80 bytes a pixel in the fronts and 28 in the targets; a 4K view of
+        // the highest preset took 845 MB more with them than without
+        let uhd = 3840 * 2124;
+        assert_eq!(first_bytes(uhd, WIDE_RANGE, 1 << 31), uhd * 108 + 64);
+        assert_eq!(first_bytes(uhd, wgpu::Features::empty(), 1 << 31), uhd * 100 + 64);
+        // not made at all
+        assert_eq!(first_bytes(uhd, WIDE_RANGE, 1 << 27), 0);
+    }
+
+    #[test]
+    fn a_window_too_large_for_its_lists_still_says_what_a_pixel_of_them_takes() {
+        // bindings of 128 MB: a 4K window has no lists, a 720p film has them
+        let (uhd, hd) = (3840 * 2160, 1280 * 720);
+        let max = 1 << 27;
+        assert!(!fits(uhd, max) && fits(hd, max));
+        let film = unbound_bytes(uhd, WIDE_RANGE).div_ceil(uhd) * hd;
+        let real = first_bytes(hd, WIDE_RANGE, max);
+        assert!(film >= real && film - real <= hd, "{film} for {real}");
     }
 
     #[test]
@@ -654,6 +727,23 @@ mod tests {
         // at first 16 bytes of pool a pixel
         assert_eq!(fronts_size(qhd, pool_start(qhd), 1 << 31), Some(qhd * 80 + 64));
         assert_eq!(pool_start(0), 1);
+    }
+
+    #[test]
+    fn the_largest_view_with_fronts_is_the_one_that_fits() {
+        // the bindings of a small device, of 2 GB and of a desktop card
+        // (4 GB less a byte)
+        for max in [128 << 20, 1 << 31, (1 << 32) - 1] {
+            let most = most_pixels(max);
+            assert!(fits(most, max), "{max}: {most}");
+            assert!(!fits(most + 16, max), "{max}: {most}");
+        }
+        // of any size (the shader's 32 bits)
+        assert!(fits(most_pixels(u64::MAX), u64::MAX));
+        // a desktop card has them for an 8K photo in one pass, not for 16K
+        let most = most_pixels((1 << 32) - 1);
+        assert!(most > 7680 * 4320 && most < 15360 * 8640, "{most}");
+        assert_eq!(most_pixels(0), 0);
     }
 
     #[test]
@@ -680,13 +770,13 @@ mod tests {
         use crate::BlendPrecision::{Balanced, Fast, Full, High};
         let faint: Vec<u32> = [Full, High, Balanced, Fast].into_iter().map(crate::BlendPrecision::faint).collect();
         assert!(faint.windows(2).all(|pair| pair[0] < pair[1]), "{faint:?}");
-        let source = include_str!("shaders/object.wgsl");
+        let source = crate::object_wgsl();
         assert!(source.contains(&format!("const BLEND_FAINT: u32 = {}u;", Full.faint())));
     }
 
     #[test]
     fn the_shader_agrees_on_the_fronts() {
-        let source = include_str!("shaders/object.wgsl");
+        let source = crate::object_wgsl();
         let at = source.find("struct BlendOrderInfo").expect("the struct");
         let body = &source[at..at + source[at..].find("};").expect("its end")];
         let fields: Vec<_> = body.lines().filter_map(|line| line.trim().strip_suffix(": u32,")).collect();

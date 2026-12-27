@@ -27,6 +27,7 @@ use std::{
 
 mod bd_pose;
 mod bones;
+mod bvh;
 mod compact;
 mod controls;
 mod data;
@@ -97,6 +98,8 @@ pub struct Config {
     pub natural: bool,
     pub dof: bool,
     pub sensitivity: f32,
+    pub also_bvh: bool,
+    pub unlock_pelvis: bool,
     /// Save as animation… writes a looping animation (the pose is held for
     /// its whole length) instead of a one-shot.
     pub animation_loop: bool,
@@ -119,6 +122,8 @@ impl Default for Config {
             natural: true,
             dof: false,
             sensitivity: super::gizmo::DEFAULT_SENSITIVITY,
+            also_bvh: false,
+            unlock_pelvis: false,
             animation_loop: true,
             confirm_overwrite: false,
             confirm_close: true,
@@ -172,6 +177,28 @@ pub(super) struct State {
     storage: storage::Service,
     preset: usize,
     drag_checkpoint: bool,
+    /// The drag in progress (`data::Gesture`).
+    gesture: Option<data::Gesture>,
+    /// The rotation about to be stored turns the joint about one of its own
+    /// axes (a ring of the handles in the joint's frame): set right before
+    /// `commit_poser_edit`, which takes it. Any other turn is the world's
+    /// (a ring in the world's frame, the roll ring, a free rotation).
+    pub(in crate::ik_edit) own_axis_turn: bool,
+    /// The move in progress with Also .bvh on, by its subject and joint: how
+    /// far the joint went when its chain was shown as exported, at the
+    /// drag's first step. The drag's places were read where the joint stood
+    /// before that, so each one is taken that far too
+    /// (`commit_poser_edit`). It ends with the drag.
+    move_shift: Option<((Uuid, usize), Vec3)>,
+    /// Also .bvh was on at the last look: turning it on releases the joints
+    /// already changed, as one undo step (`keep_export_shown`).
+    export_shown: bool,
+    /// AURORA_DEMO_POSER=bvh: Also .bvh counts as ticked for this launch,
+    /// without touching the setting, which is saved for every viewer.
+    demo_bvh: bool,
+    /// AURORA_DEMO_POSER=compact-hidden: the armature counts as hidden until
+    /// an eye is clicked, the saved setting untouched in the same way.
+    demo_hidden: bool,
     name: String,
     /// Each subject's own name for the field above (`data::Names`).
     names: data::Names,
@@ -232,7 +259,7 @@ pub(super) struct State {
     /// what a close that stops the pose would lose.
     edited_total: usize,
     /// The window's close waits for the confirmation (Minimize or Close
-    /// anyway), and its "Don't ask again" ticked.
+    /// anyway), and its "Don’t ask again" ticked.
     close_asked: bool,
     close_dont_ask: bool,
     /// How the compact window's Load list loads a pose.
@@ -287,9 +314,23 @@ pub(super) struct State {
 pub(super) struct Angles {
     subject: Uuid,
     bone: usize,
-    delta: bool,
     rotation: Quat,
     degrees: Vec3,
+}
+impl State {
+    /// Whether the poses show what an export writes: Also .bvh.
+    fn export_on_screen(&self) -> bool {
+        self.config.also_bvh || self.demo_bvh
+    }
+    /// Whether the bones, the joints and the handles are drawn (the eye).
+    fn armature_shown(&self) -> bool {
+        self.config.markers && !self.demo_hidden
+    }
+    /// The eye's click, in either window, and the settings' switch.
+    fn toggle_armature(&mut self) {
+        self.config.markers = !self.armature_shown();
+        self.demo_hidden = false;
+    }
 }
 impl Deref for State {
     type Target = Config;
@@ -605,11 +646,17 @@ impl Editor {
             ..Default::default()
         };
     }
-    /// The photo viewfinder's Poser button: closes the window as its own
-    /// close button does when it shows, else opens it. True when opened.
-    pub fn toggle_poser(&mut self) -> bool {
+    /// The toolbar's and the photo viewfinder's Poser button: closes the
+    /// window as its own close button does when it shows, else opens it.
+    /// True when opened. Closed here, not only asked about its edited
+    /// joints, it opens inside the next time (`closed_by_user`).
+    pub fn toggle_poser(&mut self, ctx: &egui::Context) -> bool {
         if self.open && self.poser.active {
+            let window = window_id(self.compact_mode());
             self.ask_close();
+            if !self.open {
+                crate::ui::widgets::closed_by_user(ctx, window);
+            }
             false
         } else {
             self.open_poser();
@@ -655,6 +702,12 @@ impl Editor {
         if self.open {
             let window = self.window_id();
             crate::ui::widgets::open_floater(ctx, window, &mut self.open);
+        } else {
+            crate::ui::widgets::closed_by_user(ctx, window);
+            if window == clip::WINDOW {
+                // the animation editor's timeline closes with it
+                crate::ui::widgets::closed_by_user(ctx, clip::TIMELINE_WINDOW);
+            }
         }
     }
     pub fn open_ik(&mut self) {
@@ -691,21 +744,27 @@ impl Editor {
             world.avatar_lib.skeleton.as_ref(),
         );
         for (subject, loaded) in loaded {
-            self.apply_loaded(world, subject, loaded);
+            let replaced = self.apply_loaded(world, subject, loaded);
+            if replaced && subject == self.poser.subject {
+                controls::forget_typed(ctx);
+            }
         }
     }
     /// A load that arrived (a file, or an inventory animation) put on the
-    /// subject's pose: one undo step, the name field, the load mode.
-    fn apply_loaded(&mut self, world: &World, subject: Uuid, loaded: storage::Loaded) {
+    /// subject's pose: one undo step, the name field, the load mode. Whether
+    /// the pose was replaced.
+    fn apply_loaded(&mut self, world: &World, subject: Uuid, loaded: storage::Loaded) -> bool {
         let model = Frame::subject(world, subject).map_or(Mat4::IDENTITY, |f| f.model);
         let Some(session) = self.poser.sessions.get_mut(&subject) else {
-            return;
+            return false;
         };
+        let mut replaced = false;
         match loaded {
             storage::Loaded::Pose(document, mode) => {
                 if document.apply(&world.avatar_lib.rig, session, mode, model) {
                     self.poser.names.set(subject, &mut self.poser.name, document.name.clone());
                     self.poser.priority = document.priority;
+                    replaced = true;
                 }
             }
             storage::Loaded::Animation(animation, mode, name) => {
@@ -722,24 +781,34 @@ impl Editor {
                 let edited: Vec<_> = (0..world.avatar_lib.rig.len()).map(|b| session.edited(b)).collect();
                 session.checkpoint();
                 let current = Arc::make_mut(&mut session.pose);
+                let mut released = vec![false; edited.len()];
+                let mut whole = vec![false; edited.len()];
                 for (bone, edited) in edited.iter().enumerate() {
                     if selective && *edited {
                         continue;
                     }
                     // a joint the file drives is the file's, not the capture's
                     if current.rotations[bone].dot(pose.rotations[bone]).abs() < 0.9999999 {
+                        released[bone] = !current.exports_in_full(&world.avatar_lib.rig, bone);
                         current.origin[bone] = world.avatar_lib.rig.local_rot[bone];
                     }
                     current.rotations[bone] = pose.rotations[bone];
                     if !rotations {
+                        // an animation's position is the joint's whole offset
+                        whole[bone] = current.positions[bone] != pose.positions[bone];
                         current.positions[bone] = pose.positions[bone];
                     }
                     current.locks.remove(&bone);
                 }
-                current.keep_offsets(&world.avatar_lib.rig, &session.base);
+                // a joint kept in a selective load keeps its lock, unless
+                // the file now drives its chain (`Pose::forget_locks`)
+                current.forget_locks(&world.avatar_lib.rig, &released);
+                current.keep_offsets(&world.avatar_lib.rig, &session.base, &whole);
+                replaced = true;
             }
         }
         self.refresh = true;
+        replaced
     }
     fn poser_transform(&mut self, rig: &Rig, frame: &Frame, position: Vec3, rotation: Quat, rotated: bool) {
         let Some(bone) = self.selected else { return };
@@ -762,7 +831,50 @@ impl Editor {
             self.poser.joint_open = mode == "poser-compact-sliders";
             // compact-options: the gear's popover open
             self.poser.options_open = mode == "poser-compact-options";
+            // compact-hidden: the eye struck through, nothing on the avatar
+            self.poser.demo_hidden = mode == "poser-compact-hidden";
+            self.poser.demo_bvh = mode == "poser-bvh" || mode == "poser-bvh-move";
             self.pose_layers(world);
+        }
+        // arm / bvh: the left shoulder turned over the animation that plays;
+        // with `bvh` the head (450) and the arm show what an export writes
+        if frame == 470
+            && (mode == "poser-arm" || mode == "poser-bvh")
+            && let Some(pose) = self.editor_frame(world)
+        {
+            let rig = &world.avatar_lib.rig;
+            let shoulder = rig.names["mShoulderLeft"];
+            // the head's drag is over
+            self.poser.drag_checkpoint = false;
+            self.poser.gesture = None;
+            self.poser.move_shift = None;
+            self.select(shoulder, rig, &pose);
+            if let Some((local, _)) = authoring::local_pose(rig, &pose) {
+                // about the shoulder's own Y axis, as a ring of its handles turns it
+                let turned = local.rotations[shoulder] * Quat::from_rotation_y(-0.5);
+                self.poser.own_axis_turn = true;
+                self.poser_transform(rig, &pose, local.positions[shoulder], turned, true);
+            }
+        }
+        // bvh-move: the left wrist moved a little with Also .bvh on. The
+        // arm it bends shows what an export writes first, and the wrist goes
+        // that far from there (`commit_poser_edit`)
+        if frame == 470
+            && mode == "poser-bvh-move"
+            && let Some(pose) = self.editor_frame(world)
+            && let Some(session) = self.poser.sessions.get(&self.poser.subject)
+        {
+            let rig = &world.avatar_lib.rig;
+            let wrist = rig.names["mWristLeft"];
+            let from = session.pose.matrices(rig, pose.model)[wrist].w_axis.truncate();
+            // the head's drag is over
+            self.poser.drag_checkpoint = false;
+            self.poser.gesture = None;
+            self.poser.move_shift = None;
+            self.select(wrist, rig, &pose);
+            self.poser.transform = 1;
+            self.position = from + Vec3::new(0.06, 0.0, 0.08);
+            self.commit_poser_manipulation(rig, &pose, false);
         }
         // compact-save: a name typed for Save's form (opened by the app)
         if mode == "poser-compact-save" && frame == 480 {

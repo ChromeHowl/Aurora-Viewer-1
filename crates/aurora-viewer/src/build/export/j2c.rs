@@ -8,7 +8,6 @@
 use crate::scene::Scene;
 use crossbeam_channel::Receiver;
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::sync::Arc;
 use std::time::{Duration, Instant};
 use uuid::Uuid;
 
@@ -85,26 +84,26 @@ impl J2cFetch {
             }
             self.wanted_images.insert(job.id);
             scene.textures.note_usage_fixed(&job.id, FULL_SIZE_PX);
-            let source = scene.textures.preview_source(&job.id);
+            // (the disk cache may keep no more of it than what the decoder read)
+            scene.textures.want_original(&job.id);
+            let source = scene.textures.preview_source_unnamed(&job.id);
             // a texture the viewer made has no grid data to keep
             if source.local.is_some() || source.procedural {
                 finished.push((n, Err("made by the viewer".into())));
                 continue;
             }
-            // the original's data (discard 0), never a smaller level
-            if source.decoded != Some(0) {
+            // the whole file, never a part of it
+            if !scene.textures.export_complete(&job.id) || source.bytes.is_empty() {
                 continue;
             }
             let (tx, rx) = crossbeam_channel::bounded(1);
             job.reading = Some(rx);
             let wake = ctx.clone();
             scene.jobs.execute(move || {
-                let data = if source.bytes.is_empty() {
-                    crate::cache::read(&source.jpeg).map(Arc::new).map_err(|e| e.to_string())
-                } else {
-                    Ok(source.bytes.clone())
-                };
-                let _ = tx.send(data.map(|d| d.to_vec()));
+                // an answer that ended early still has a readable header: the
+                // decoder says whether all of it came
+                let checked = aurora_assets::j2k::decode_export_original(&source.bytes);
+                let _ = tx.send(checked.map(|_| source.bytes.to_vec()).map_err(|e| e.to_string()));
                 wake.request_repaint();
             });
         }

@@ -308,7 +308,7 @@ impl Stack {
                         self.cache = Some((inv.generation, self.filter.clone()));
                     }
                     let mut chosen = None;
-                    egui::ScrollArea::vertical()
+                    crate::ui::scroll_area::ScrollArea::vertical()
                         .id_salt("ik-animation-picker")
                         .max_height(160.0)
                         .show_rows(

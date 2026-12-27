@@ -120,6 +120,8 @@ pub struct Palette {
     /// The Legacy Viewer keeps red, green and blue whatever the skin
     /// (LLManipTranslate::renderArrow, indra/newview/llmaniptranslate.cpp).
     pub axis_z: Color32,
+    /// The skin's accent and navy where they carry a meaning (`Marks`).
+    pub marks: Marks,
     /// Text and icons on a face filled with the accent (primary button,
     /// selected tool, checked box): `ink` belongs to the panels, and a skin
     /// may give them a dark one.
@@ -130,6 +132,21 @@ pub struct Palette {
     /// dividers then get a light border (`muted_dim`), which the usual look
     /// leaves out.
     pub high_contrast: bool,
+}
+
+/// The skin's violets and navy where they carry a meaning: a region's
+/// rating, a legend, a beacon, a role. The interface accent and background
+/// of the preferences (`crate::interface_colors`) leave them as the skin
+/// writes them, so that they never take the colour of another meaning (a
+/// red accent made the General badge Adult's red, #6124); the colour-blind
+/// and high-contrast palettes still apply to them, as to `axis_z`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Marks {
+    pub violet: Color32,
+    pub violet_light: Color32,
+    pub violet_pale: Color32,
+    pub indigo_light: Color32,
+    pub navy: Color32,
 }
 
 impl Palette {
@@ -212,6 +229,13 @@ impl Theme {
             danger_dim: hex(&this.danger_dim),
             indigo_light: hex(&this.indigo_light),
             axis_z: hex(&this.indigo_light),
+            marks: Marks {
+                violet: hex(&this.violet),
+                violet_light: hex(&this.violet_light),
+                violet_pale: hex(&this.violet_pale),
+                indigo_light: hex(&this.indigo_light),
+                navy: hex(&this.navy),
+            },
             on_accent: hex(&this.on_accent),
             panel_alpha: this.panel_alpha,
             high_contrast: false,
@@ -344,6 +368,7 @@ impl Theme {
         // every interface context goes through here
         crate::ui::click_away_focus::install(ctx);
         crate::ui::keyboard_focus::install(ctx, &p);
+        crate::ui::scroll_area::install(ctx, crate::scroll_bars::config(&crate::scroll_bars::current(), &p));
     }
 }
 
@@ -353,8 +378,18 @@ impl Theme {
 /// since `Theme::apply` (a skin reload) restores egui's style.
 pub fn apply_motion(ctx: &egui::Context, reduce: bool) {
     let wanted = if reduce { 0.0 } else { egui::Style::default().animation_time };
-    if ctx.global_style().animation_time != wanted {
-        ctx.all_styles_mut(|s| s.animation_time = wanted);
+    // and a scroll to a row (a search hit, a reply's original) lands at once
+    let scroll = if reduce {
+        egui::style::ScrollAnimation::none()
+    } else {
+        egui::Style::default().scroll_animation
+    };
+    let style = ctx.global_style();
+    if style.animation_time != wanted || style.scroll_animation != scroll {
+        ctx.all_styles_mut(|s| {
+            s.animation_time = wanted;
+            s.scroll_animation = scroll;
+        });
     }
 }
 
@@ -563,8 +598,14 @@ mod tests {
         Theme::default().apply(&ctx, 1.0);
         apply_motion(&ctx, true);
         assert_eq!(ctx.global_style().animation_time, 0.0, "again after a skin reload");
+        assert_eq!(
+            ctx.global_style().scroll_animation,
+            egui::style::ScrollAnimation::none(),
+            "a scroll to a row lands at once"
+        );
         apply_motion(&ctx, false);
         assert_eq!(ctx.global_style().animation_time, normal);
+        assert_eq!(ctx.global_style().scroll_animation, egui::Style::default().scroll_animation);
     }
 
     #[test]

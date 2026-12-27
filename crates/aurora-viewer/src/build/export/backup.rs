@@ -184,7 +184,7 @@ pub fn assets(prims: &[PrimInput]) -> std::collections::HashSet<Uuid> {
 }
 
 /// A built-in texture's id may always be written (FSCommon::isDefaultTexture).
-fn built_in(id: Uuid) -> bool {
+pub fn built_in(id: Uuid) -> bool {
     [BLANK_TEXTURE, DEFAULT_TEXTURE, TRANSPARENT_TEXTURE].contains(&id)
 }
 

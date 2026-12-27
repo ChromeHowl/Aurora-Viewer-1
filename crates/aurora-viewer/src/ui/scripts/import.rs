@@ -50,7 +50,7 @@ pub struct Form {
     pub loading: bool,
     /// A line under the list: what was left out, what is missing.
     pub note: String,
-    pub picker: crate::imports::ui::destination::Picker,
+    pub picker: super::destination::Picker,
 }
 
 impl Default for Form {

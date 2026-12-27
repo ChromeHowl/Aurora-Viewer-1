@@ -104,7 +104,9 @@ pub(super) fn compose(
         }
         out.positions[bone] = local.positions[bone];
     }
-    out.keep_offsets(rig, base);
+    // an animation's position is the joint's whole offset
+    let whole: Vec<bool> = (0..out.positions.len()).map(|b| out.positions[b] != pose.positions[b]).collect();
+    out.keep_offsets(rig, base, &whole);
     out
 }
 

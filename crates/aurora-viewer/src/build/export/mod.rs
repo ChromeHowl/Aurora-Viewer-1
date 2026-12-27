@@ -4,6 +4,7 @@
 //     Copyright (C) 2013 Latif Khalifa
 //     Authors: Latif Khalifa, Cinder Biscuits
 //     originally LGPL 2.1 or later
+//     with changes by Beq Janus (FS:Beq, single UV map option)
 //   newview/fsexportperms.cpp
 //     Copyright (C) 2013 Cinder Biscuits
 //     Authors: Cinder Biscuits
@@ -34,7 +35,10 @@
 //! - `textures.rs`: the texture files beside the model, or the PNG images
 //!   embedded in a glTF file.
 //! - `backup.rs`, `oxp.rs`, `j2c.rs`: Backup (.oxp), the linkset kept for its
-//!   creator (FSFloaterObjectExport), with the JPEG 2000 data of its textures.
+//!   creator (FSFloaterObjectExport), with the JPEG 2000 data of its textures;
+//!   its own window (`build/ui/backup.rs`) and steps (`app/object_backup.rs`).
+//! - `sidecar.rs`: unique filenames and exclusive publication of images and materials.
+//! - `storage.rs`: bounded storage for verified originals and sculpt pixels.
 //!
 //! The window is `build/ui/export.rs`, the steps on the app's side
 //! `app/object_export.rs`.
@@ -48,6 +52,8 @@ pub mod model;
 pub mod obj;
 pub mod oxp;
 pub mod rights;
+pub(crate) mod sidecar;
+pub(crate) mod storage;
 pub mod textures;
 
 use serde::{Deserialize, Serialize};
@@ -62,8 +68,6 @@ pub enum Format {
     Obj,
     /// Binary glTF 2.0, the textures inside the file.
     Gltf,
-    /// The Legacy Viewer's linkset backup (`.oxp`), for its creator only.
-    Backup,
 }
 
 impl Format {
@@ -72,7 +76,6 @@ impl Format {
             Format::Collada => "dae",
             Format::Obj => "obj",
             Format::Gltf => "glb",
-            Format::Backup => "oxp",
         }
     }
 }

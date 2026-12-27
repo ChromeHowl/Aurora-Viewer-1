@@ -22,10 +22,8 @@
 //! indra/newview/daeexport.cpp, Latif Khalifa and Cinder Biscuits, LGPL
 //! 2.1) in the Aurora skin. The object's name and how many of its prims and
 //! textures may be written, the options, the textures that will be saved,
-//! then Save as. The format (Collada, OBJ, glTF or Backup) is chosen here too:
-//! the Legacy Viewer has Collada only; Backup (.oxp) is the Legacy Viewer's
-//! linkset backup, for its creator, with its textures inside the file. The
-//! work is `app/object_export.rs`.
+//! then Save as. The format (Collada, OBJ or glTF) is chosen here too: the
+//! Legacy Viewer has Collada only. The work is `app/object_export.rs`.
 
 use super::common::{self, combo, label, section};
 use crate::build::export::{Format, ImageFormat, Settings};
@@ -53,6 +51,9 @@ pub struct Summary {
     /// Prims with a volume in the selection, and those we may export.
     pub total: usize,
     pub allowed: usize,
+    /// PBR materials of the exportable prims, and those we may write (glTF).
+    pub materials_total: usize,
+    pub materials: usize,
     /// Some prims still wait for their properties or their shape.
     pub waiting: bool,
     /// Textures of the exportable prims, and those we may save, with the
@@ -124,13 +125,13 @@ impl ExportWindow {
         common::typography(ui);
         let busy = self.progress.is_some();
         let s = self.summary.clone();
-        egui::ScrollArea::vertical()
+        crate::ui::scroll_area::ScrollArea::vertical()
             .auto_shrink([false, true])
             .max_height((ui.available_height() - 52.0).max(80.0))
             .show(ui, |ui| {
                 ui.add_enabled_ui(!busy, |ui| {
                     section(ui, p, aurora_i18n::tr!("object-export-format"));
-                    ui.horizontal_wrapped(|ui| {
+                    ui.horizontal(|ui| {
                         widgets::radio_value(
                             ui,
                             p,
@@ -142,14 +143,6 @@ impl ExportWindow {
                         widgets::radio_value(ui, p, &mut settings.format, Format::Obj, aurora_i18n::tr!("object-export-obj"));
                         ui.add_space(12.0);
                         widgets::radio_value(ui, p, &mut settings.format, Format::Gltf, aurora_i18n::tr!("object-export-gltf"));
-                        ui.add_space(12.0);
-                        widgets::radio_value(
-                            ui,
-                            p,
-                            &mut settings.format,
-                            Format::Backup,
-                            aurora_i18n::tr!("object-export-backup"),
-                        );
                     });
                     ui.add_space(8.0);
                     section(ui, p, aurora_i18n::tr!("object-export-object-info"));
@@ -159,62 +152,65 @@ impl ExportWindow {
                         p,
                         &aurora_i18n::tr!("object-export-textures", count = s.textures.len(), total = s.textures_total),
                     );
+                    if s.materials_total > 0 {
+                        common::text(
+                            ui,
+                            p,
+                            &aurora_i18n::tr!("object-export-materials", count = s.materials, total = s.materials_total),
+                        );
+                        if settings.format != Format::Gltf {
+                            common::small(ui, p, aurora_i18n::tr!("object-export-materials-gltf-only"));
+                        }
+                    }
                     if s.waiting {
                         common::small(ui, p, aurora_i18n::tr!("object-export-waiting"));
                     } else if s.allowed == 0 {
                         ui.add(egui::Label::new(RichText::new(aurora_i18n::tr!("object-export-nothing")).size(11.0).color(p.muted)).wrap());
                     }
                     ui.add_space(8.0);
-                    let backup = settings.format == Format::Backup;
+                    section(ui, p, aurora_i18n::tr!("object-export-options"));
                     let textures = !s.textures.is_empty();
-                    if backup {
-                        // the file holds the textures' data and the prims' own
-                        // parameters: no model options
-                        common::small(ui, p, aurora_i18n::tr!("object-export-backup-note"));
-                    } else {
-                        section(ui, p, aurora_i18n::tr!("object-export-options"));
-                        ui.add_enabled_ui(textures, |ui| {
-                            widgets::checkbox(ui, p, &mut settings.textures, aurora_i18n::tr!("object-export-save-textures"));
-                        });
-                        widgets::checkbox(ui, p, &mut settings.consolidate, aurora_i18n::tr!("object-export-consolidate"));
-                        widgets::checkbox(
+                    ui.add_enabled_ui(textures, |ui| {
+                        widgets::checkbox(ui, p, &mut settings.textures, aurora_i18n::tr!("object-export-save-textures"));
+                    });
+                    widgets::checkbox(ui, p, &mut settings.consolidate, aurora_i18n::tr!("object-export-consolidate"));
+                    widgets::checkbox(
+                        ui,
+                        p,
+                        &mut settings.skip_transparent,
+                        aurora_i18n::tr!("object-export-skip-transparent"),
+                    );
+                    widgets::checkbox(
+                        ui,
+                        p,
+                        &mut settings.texture_params,
+                        aurora_i18n::tr!("object-export-texture-params"),
+                    );
+                    ui.add_enabled_ui(settings.format == Format::Collada, |ui| {
+                        widgets::checkbox(ui, p, &mut settings.single_uv_map, aurora_i18n::tr!("object-export-single-uv"))
+                            .on_hover_text(aurora_i18n::tr!("object-export-single-uv-tip"));
+                    });
+                    // a glTF file holds its textures as PNG
+                    let gltf = settings.format == Format::Gltf;
+                    let row = ui.horizontal(|ui| {
+                        label(ui, p, aurora_i18n::tr!("object-export-texture-format"));
+                        let formats: Vec<_> = ImageFormat::ALL.iter().map(|f| (f.label(), *f)).collect();
+                        let shown = if gltf { ImageFormat::Png } else { settings.texture_format };
+                        if let Some(f) = combo(
                             ui,
-                            p,
-                            &mut settings.skip_transparent,
-                            aurora_i18n::tr!("object-export-skip-transparent"),
-                        );
-                        widgets::checkbox(
-                            ui,
-                            p,
-                            &mut settings.texture_params,
-                            aurora_i18n::tr!("object-export-texture-params"),
-                        );
-                        ui.add_enabled_ui(settings.format == Format::Collada, |ui| {
-                            widgets::checkbox(ui, p, &mut settings.single_uv_map, aurora_i18n::tr!("object-export-single-uv"))
-                                .on_hover_text(aurora_i18n::tr!("object-export-single-uv-tip"));
-                        });
-                        // a glTF file holds its textures as PNG
-                        let gltf = settings.format == Format::Gltf;
-                        let row = ui.horizontal(|ui| {
-                            label(ui, p, aurora_i18n::tr!("object-export-texture-format"));
-                            let formats: Vec<_> = ImageFormat::ALL.iter().map(|f| (f.label(), *f)).collect();
-                            let shown = if gltf { ImageFormat::Png } else { settings.texture_format };
-                            if let Some(f) = combo(
-                                ui,
-                                "object_export_image_format",
-                                Some(shown),
-                                &formats,
-                                120.0,
-                                textures && settings.textures && !gltf,
-                            ) {
-                                settings.texture_format = f;
-                            }
-                        });
-                        if gltf {
-                            row.response.on_hover_text(aurora_i18n::tr!("object-export-gltf-png"));
+                            "object_export_image_format",
+                            Some(shown),
+                            &formats,
+                            120.0,
+                            textures && settings.textures && !gltf,
+                        ) {
+                            settings.texture_format = f;
                         }
+                    });
+                    if gltf {
+                        row.response.on_hover_text(aurora_i18n::tr!("object-export-gltf-png"));
                     }
-                    if textures && (settings.textures || backup) {
+                    if textures && settings.textures {
                         ui.add_space(8.0);
                         section(ui, p, aurora_i18n::tr!("object-export-texture-list"));
                         self.previews(ui, p, images);

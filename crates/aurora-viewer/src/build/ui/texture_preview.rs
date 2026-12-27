@@ -380,7 +380,7 @@ impl BuildTool {
         self.restore_texture_preview(world, env);
     }
 
-    pub(super) fn dismiss_texture_picker(&mut self) {
+    pub(in crate::build) fn dismiss_texture_picker(&mut self) {
         self.ui.picker.open = false;
         self.ui.pick_target = None;
         self.ui.texture_edit = None;
@@ -652,6 +652,7 @@ mod tests {
         let avatars = Arc::new(crate::scene::avatar::AvatarLibrary::load());
         let mut world = World::new(avatars.clone());
         world.agent_id = crate::demo::DEMO_AGENT;
+        world.inventory.owner = world.agent_id;
         for event in crate::demo::events() {
             if matches!(event, aurora_net::NetEvent::ObjectUpdates { .. }) {
                 world.apply(event);

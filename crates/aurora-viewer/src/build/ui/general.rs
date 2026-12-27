@@ -9,6 +9,9 @@
 //   llprimitive/object_flags.h, newview/roles_constants.h
 //     Copyright (C) 2010-2022, Linden Research, Inc.
 //     originally LGPL 2.1 only
+//     with changes by Kadah Coba (FS:KC, Copy Keys button), Cinder Roxley
+//     (FS:CR, root or prim keys) and Ansariel Hiller (FS:Ansariel, Buy click
+//     action only when modifiable)
 //   newview/rlvactions.cpp, newview/rlvactions.h, newview/rlvcommon.cpp,
 //   newview/rlvcommon.h
 //     Copyright (c) 2009-2020, Kitty Barnett
@@ -955,11 +958,13 @@ mod tests {
         use aurora_net::inventory::InvItem;
         let mut world = World::new(std::sync::Arc::new(crate::scene::avatar::AvatarLibrary::load()));
         world.agent_id = Uuid::from_u128(1);
+        world.inventory.owner = world.agent_id;
         let full = perm::UNRESTRICTED | perm::MOVE | perm::EXPORT;
         let upload = |id: u128, asset: u128| InvItem {
             id: Uuid::from_u128(id),
             asset_id: Uuid::from_u128(asset),
             creator: Uuid::from_u128(1),
+            owner: Uuid::from_u128(1),
             base_mask: full,
             owner_mask: full,
             ..Default::default()
@@ -986,6 +991,7 @@ mod tests {
         assert!(!standard_texture(Uuid::from_u128(77)));
         let upload = InvItem {
             creator: me,
+            owner: me,
             base_mask: full,
             owner_mask: full,
             everyone_mask: 0,
